@@ -14,6 +14,11 @@ const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hi
 const face = mouth => `<circle cx="12" cy="12" r="10"/><path d="M9 9.5h.01M15 9.5h.01"/><path d="${mouth}"/>`;
 const ICONS = {
   ...LUCIDE,
+  pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" /> <path d="m8.5 8.5 7 7" />',
+  report: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" />',
+  print: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" />',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
+  list: '<path d="M11 12H3" /> <path d="M16 6H3" /> <path d="M16 18H3" /> <path d="M18 9v6" /> <path d="M21 12h-6" />',
   bloat: '<circle cx="12" cy="12" r="4.500"/><path d="M16 3h5v5M21 3l-4 4M8 3H3v5M3 3l4 4M16 21h5v-5M21 21l-4-4M8 21H3v-5M3 21l4-4"/>',
   nausea: face('M7.500 15.500c1-1.500 2-1.500 3 0s2 1.500 3 0 2-1.500 3 0'),
   p0: face('M8 14c1 1.800 7 1.800 8 0'),
@@ -45,7 +50,7 @@ const SYMPTOMS = {
   ballonnements: ['Ballonnements', 'bloat'], gaz: ['Gaz', 'wind'], crampes: ['Crampes', 'zap'], urgence: ['Urgence', 'timer'],
   incomplete: ['Évacuation incomplète', 'half'], nausees: ['Nausées', 'nausea'], fatigue: ['Fatigue', 'battery'], stress: ['Stress', 'brain'],
 };
-const NOTE_MAX = 300, PIN_MIN = 4, PIN_MAX = 12;
+const NOTE_MAX = 300, MED_MAX = 40, PIN_MIN = 4, PIN_MAX = 12;
 
 /* ---------- 2. Dates (toujours en heure locale) ---------- */
 const p2 = n => String(n).padStart(2, '0');
@@ -91,14 +96,15 @@ const store = {
 };
 
 /* ---------- 4. État et sauvegarde automatique ---------- */
-let db = null;        // { v, days: { 'AAAA-MM-JJ': jour }, backup: 'AAAA-MM-JJ' | null }
+let db = null;        // { v, days: { 'AAAA-MM-JJ': jour }, meds: [{ id, name, stop }], backup: 'AAAA-MM-JJ' | null }
 let session = null;   // { key, salt, iter } ; effacé au verrouillage
+let period = 90, withNotes = true;   // réglages du résumé
 let view = 'cal', date = today(), month = today().slice(0, 7), stoolId = null;
 let queue = Promise.resolve(), noteTimer = 0, hiddenAt = 0;
 
-const emptyDay = () => ({ stools: [], during: null, outside: null, sym: [], note: '' });
+const emptyDay = () => ({ stools: [], during: null, outside: null, sym: [], meds: {}, note: '' });      // meds : { idDuTraitement: 1 pris | 0 oublié }
 const dayOf = k => db.days[k] || emptyDay();
-const isEmpty = d => !d.stools.length && d.during === null && d.outside === null && !d.sym.length && !d.note;
+const isEmpty = d => !d.stools.length && d.during === null && d.outside === null && !d.sym.length && !Object.keys(d.meds).length && !d.note;
 const hasBlood = d => d.stools.some(s => s.blood);
 const hasPain = d => d.during > 0 || d.outside > 0 || d.sym.length > 0;
 
@@ -122,7 +128,11 @@ function edit(change, message, undo) {
 
 // N'accepte d'un fichier importé que des valeurs connues
 function clean(raw) {
-  const out = { v: 1, days: {}, backup: null };
+  const out = { v: 1, days: {}, meds: [], backup: null };
+  for (const m of Array.isArray(raw && raw.meds) ? raw.meds.slice(0, 50) : []) {
+    if (!m || !/^[a-z][\w-]{0,40}$/i.test(m.id) || typeof m.name !== 'string' || !m.name.trim() || out.meds.some(x => x.id === m.id)) continue;
+    out.meds.push({ id: m.id, name: m.name.trim().slice(0, MED_MAX), stop: m.stop === true });
+  }
   const level = x => Number.isInteger(x) && x >= 0 && x <= 4 ? x : null;
   for (const [k, d] of Object.entries(raw && raw.days || {})) {
     if (!/^\d{4}-\d\d-\d\d$/.test(k) || keyOf(toDate(k)) !== k || !d || typeof d !== 'object') continue;
@@ -136,6 +146,7 @@ function clean(raw) {
       })),
       during: level(d.during), outside: level(d.outside),
       sym: Object.keys(SYMPTOMS).filter(x => Array.isArray(d.sym) && d.sym.includes(x)),
+      meds: Object.fromEntries(out.meds.filter(m => d.meds && Object.hasOwn(d.meds, m.id) && (d.meds[m.id] === 1 || d.meds[m.id] === 0)).map(m => [m.id, d.meds[m.id]])),
       note: typeof d.note === 'string' ? d.note.slice(0, NOTE_MAX) : '',
     };
     if (!isEmpty(day)) out.days[k] = day;
@@ -270,7 +281,7 @@ async function lock() {
 }
 
 /* ---------- 7. Vues ---------- */
-const NAV = [['cal', 'Calendrier', 'cal'], ['day', 'Saisie du jour', 'pen'], ['set', 'Réglages', 'gear']];
+const NAV = [['cal', 'Calendrier', 'cal'], ['day', 'Saisie', 'pen'], ['sum', 'Résumé', 'report'], ['set', 'Réglages', 'gear']];
 function backupDue() {
   const keys = Object.keys(db.days).sort();
   return keys.length > 0 && shift(db.backup || keys[0], 14) <= today();
@@ -279,7 +290,7 @@ function render(top = true) {
   if (!db) return;
   $('nav').innerHTML = NAV.map(([v, l, i]) => `<button data-nav="${v}" class="${v === 'set' && backupDue() ? 'due' : ''}" ${
     v === view && (v !== 'day' || date === today()) ? 'aria-current="page"' : ''}>${icon(i)}${l}</button>`).join('');
-  $('view').innerHTML = { cal: calView, day: dayView, set: setView }[view]();
+  $('view').innerHTML = { cal: calView, day: dayView, sum: sumView, set: setView }[view]();
   if (top) $('view').scrollTop = 0;
 }
 function go(v) {
@@ -291,7 +302,7 @@ function go(v) {
 function calView() {
   const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1), now = today();
   const count = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7;   // semaine du lundi au dimanche
-  const sum = { stools: 0, pain: 0, blood: 0, note: 0 };
+  const sum = { stools: 0, pain: 0, med: 0, blood: 0, note: 0 };
   let cells = '<span></span>'.repeat(lead);
   for (let n = 1; n <= count; n++) {
     const k = `${month}-${p2(n)}`, d = db.days[k];
@@ -300,6 +311,11 @@ function calView() {
       const s = d.stools.length;
       if (s) { sum.stools += s; dots += '<span class="dot stool"></span>'; label += `, ${s} selle${s > 1 ? 's' : ''}`; }
       if (hasPain(d)) { sum.pain++; dots += '<span class="dot pain"></span>'; label += ', symptômes'; }
+      const taken = Object.values(d.meds);
+      if (taken.length) {
+        if (taken.includes(1)) sum.med++;
+        dots += `<span class="dot med ${taken.includes(0) ? 'miss' : ''}"></span>`; label += taken.includes(0) ? ', traitement oublié' : ', traitement pris';
+      }
       if (d.note) { sum.note++; dots += '<span class="dot note"></span>'; label += ', note'; }
       if (hasBlood(d)) { sum.blood++; label += ', sang'; }
     }
@@ -312,8 +328,8 @@ function calView() {
       <button class="round" data-month="1" aria-label="Mois suivant" ${month >= now.slice(0, 7) ? 'disabled' : ''}>${icon('right')}</button></div>
       <div class="week" aria-hidden="true">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(x => `<span>${x}</span>`).join('')}</div></header>
     <div class="days">${cells}</div>
-    <div class="sum">${tile('stool', sum.stools, sum.stools > 1 ? 'Selles' : 'Selle')}${tile('pain', sum.pain, 'Jours avec symptômes')}${
-      tile('note', sum.note, sum.note > 1 ? 'Notes' : 'Note')}${tile('blood', sum.blood, 'Jours avec sang', icon('drop'))}</div>
+    <div class="sum">${tile('stool', sum.stools, sum.stools > 1 ? 'Selles' : 'Selle')}${tile('pain', sum.pain + ' j', 'Symptômes')}${tile('med', sum.med + ' j', 'Traitement')}${
+      tile('note', sum.note, sum.note > 1 ? 'Notes' : 'Note')}${tile('blood', sum.blood + ' j', 'Sang', icon('drop'))}</div>
     <div class="pad"><button class="btn" data-today>${month === now.slice(0, 7) ? icon('plus') + 'Saisir aujourd’hui' : icon('cal') + 'Aujourd’hui'}</button></div>`;
 }
 
@@ -330,6 +346,7 @@ function dayView() {
     <section class="sec pain"><div class="head">${icon('pulse')}<h2>Douleur au ventre</h2></div>${scale('during', 'Pendant les selles')}${scale('outside', 'Hors selles')}</section>
     <section class="sec symp"><div class="head">${icon('steth')}<h2>Symptômes</h2></div><div class="tiles">${
       Object.entries(SYMPTOMS).map(([k, [l, i]]) => `<button class="pick" data-sym="${k}" aria-pressed="${d.sym.includes(k)}"><span class="disc">${icon(i)}</span>${l}</button>`).join('')}</div></section>
+    <section class="sec med" id="meds">${medSection(d)}</section>
     <section class="sec note"><div class="head">${icon('meal')}<h2><label for="noteText">Repas et notes</label></h2><span class="n" id="noteCount">${d.note.length} / ${NOTE_MAX}</span></div>
       <textarea id="noteText" maxlength="${NOTE_MAX}" placeholder="Café, lactose, repas épicé…">${esc(d.note)}</textarea></section>
     <div class="pad"><button class="btn line bad" data-wipe-day ${isEmpty(d) ? 'hidden' : ''}>${icon('trash')}Effacer la journée</button></div>`;
@@ -346,11 +363,21 @@ function stoolSection(d) {
   return `<div class="head">${bristol(4)}<h2>Selles</h2><span class="n">${n ? n + ' fois' : 'Aucune'}</span></div>${
     rows ? `<ul class="list">${rows}</ul>` : ''}<button class="btn" data-add>${icon('plus')}Ajouter une selle</button>`;
 }
+// Traitements en cours, plus ceux arrêtés depuis mais notés ce jour-là
+const medsOf = d => db.meds.filter(m => !m.stop || Object.hasOwn(d.meds, m.id));
+function medSection(d) {
+  const list = medsOf(d), n = list.filter(m => d.meds[m.id] === 1).length;
+  const rows = list.map(m => `<li><b>${esc(m.name)}</b>${[[1, 'Pris'], [0, 'Oublié']].map(([v, l]) =>
+    `<button data-med="${m.id}" data-v="${v}" aria-pressed="${d.meds[m.id] === v}" aria-label="${esc(m.name)} : ${l}">${l}</button>`).join('')}</li>`).join('');
+  return `<div class="head">${icon('pill')}<h2>Traitement</h2>${list.length ? `<span class="n">${n} / ${list.length} pris</span>` : ''}</div>${
+    rows ? `<ul class="meds">${rows}</ul>` : ''}${list.length > 1 && n < list.length ? `<button class="btn" data-all-meds>${icon('check')}Tout pris</button>` : ''}
+    <button class="btn ${list.length ? 'ghost' : ''}" data-med-list>${icon(list.length ? 'edit' : 'plus')}${list.length ? 'Ma liste' : 'Ajouter un traitement'}</button>`;
+}
 // Après un choix : rafraîchit le strict nécessaire, sans perdre le focus
 function refreshDay() {
   if (view !== 'day') return render(false);
   const d = dayOf(date);
-  $('stools').innerHTML = stoolSection(d);
+  $('stools').innerHTML = stoolSection(d); $('meds').innerHTML = medSection(d);
   $('view').querySelector('[data-wipe-day]').hidden = isEmpty(d);
 }
 
@@ -431,7 +458,142 @@ $('sheet').onclick = e => {
 };
 $('sheet').addEventListener('change', e => { if (e.target.id === 'stoolTime') patchStool({ time: e.target.value }); });
 
-/* ---------- 9. Actions ---------- */
+/* ---------- 9. Liste des traitements ---------- */
+function editMeds() {
+  const d = $('ask'); guard();
+  const used = id => Object.values(db.days).some(x => Object.hasOwn(x.meds, id));
+  const draw = () => {
+    d.innerHTML = `<h2>Mes traitements</h2>
+      <form class="add"><input id="medName" maxlength="${MED_MAX}" autocomplete="off" enterkeyhint="done" aria-label="Nom du traitement" placeholder="Nom, dosage"><button class="round" aria-label="Ajouter">${icon('plus')}</button></form>
+      <ul class="names">${db.meds.map(m => `<li class="${m.stop ? 'off' : ''}"><span>${esc(m.name)}${m.stop ? '<small>Arrêté</small>' : ''}</span>${
+        m.stop ? `<button class="link" data-on="${m.id}">Reprendre</button>` : `<button class="link" data-off="${m.id}">${used(m.id) ? 'Arrêter' : 'Retirer'}</button>`}</li>`).join('')}</ul>
+      <div class="foot"><button class="btn" data-ok>Terminé</button></div>`;
+  };
+  draw(); d.setAttribute('aria-label', 'Mes traitements');
+  d.onsubmit = e => {
+    e.preventDefault();
+    const name = $('medName').value.trim(); if (!name) return;
+    const old = db.meds.find(m => m.name.toLowerCase() === name.toLowerCase());
+    if (old) old.stop = false; else db.meds.push({ id: 'm' + newId(), name, stop: false });
+    save(); draw(); $('medName').focus();
+  };
+  d.onclick = e => {
+    if (e.target === d || e.target.closest('[data-ok]')) return d.close();
+    const b = e.target.closest('[data-on],[data-off]'); if (!b) return;
+    const m = db.meds.find(x => x.id === (b.dataset.on || b.dataset.off));
+    // Arrêter garde l'historique ; un traitement jamais noté est simplement retiré
+    if (b.dataset.off && !used(m.id)) db.meds = db.meds.filter(x => x !== m); else m.stop = !!b.dataset.off;
+    save(); draw();
+  };
+  d.onclose = () => { d.onsubmit = null; if (db && view === 'day') refreshDay(); };
+  d.showModal();
+}
+
+/* ---------- 10. Résumé pour le médecin ---------- */
+// Les calculs portent uniquement sur les jours renseignés : un jour vide n'est pas un jour sans symptôme
+function summary() {
+  const to = today(), all = Object.keys(db.days).sort().filter(k => k <= to);
+  const from = period ? shift(to, 1 - period) : all[0] || to, keys = all.filter(k => k >= from);
+  const s = { from, to, keys, span: Math.round((toDate(to) - toDate(from)) / 864e5) + 1, stools: 0, stoolDays: 0, max: 0, types: Array(8).fill(0),
+    blood: [], dark: [], mucus: 0, strain: 0, during: Array(5).fill(0), outside: Array(5).fill(0), sym: {}, meds: {} };
+  for (const k of keys) {
+    const d = db.days[k], n = d.stools.length;
+    s.stools += n; s.max = Math.max(s.max, n); if (n) s.stoolDays++;
+    for (const x of d.stools) { s.types[x.type || 0]++; s.mucus += x.mucus; s.strain += x.strain; }
+    if (hasBlood(d)) s.blood.push(k);
+    if (d.stools.some(x => x.color === 'noir' || x.color === 'rouge')) s.dark.push(k);
+    for (const f of ['during', 'outside']) if (d[f] !== null) s[f][d[f]]++;
+    for (const x of d.sym) s.sym[x] = (s.sym[x] || 0) + 1;
+    for (const [id, v] of Object.entries(d.meds)) {
+      const m = s.meds[id] ||= { yes: 0, no: 0, first: k, last: k };
+      if (v) m.yes++; else m.no++;
+      m.last = k;
+    }
+  }
+  return s;
+}
+const plural = (n, w) => `${n} ${w}${n > 1 && !w.endsWith('s') ? 's' : ''}`;
+const num = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const short = k => fmt(toDate(k), { day: 'numeric', month: 'short', year: k.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric' });
+const long = k => fmt(toDate(k), { day: 'numeric', month: 'long', year: 'numeric' });
+const medName = id => (db.meds.find(m => m.id === id) || { name: '?' }).name;
+const medLine = (id, m) => `pris ${plural(m.yes, 'jour')}, oublié ${plural(m.no, 'jour')}`;
+const symLabel = k => SYMPTOMS[k][0];
+
+// Une journée en lignes [rubrique, texte], pour l'écran, le PDF et la copie
+function dayLines(d) {
+  const out = [];
+  if (d.stools.length) out.push(['Selles', [...d.stools].sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).map(s => [
+    s.time && s.time.replace(':', ' h '), s.type ? `type ${s.type} (${BRISTOL[s.type][0].toLowerCase()})` : 'type non noté', s.color && COLORS[s.color][0].toLowerCase(),
+    s.blood && 'sang', s.mucus && 'glaires', s.strain && 'effort'].filter(Boolean).join(', ')).join(' ; ')]);
+  const pain = [['during', 'pendant les selles'], ['outside', 'hors selles']].filter(([f]) => d[f] !== null).map(([f, l]) => `${PAIN[d[f]].toLowerCase()} ${l}`);
+  if (pain.length) out.push(['Douleur', pain.join(', ')]);
+  if (d.sym.length) out.push(['Symptômes', d.sym.map(x => symLabel(x).toLowerCase()).join(', ')]);
+  const med = v => Object.keys(d.meds).filter(id => d.meds[id] === v).map(medName).join(', ');
+  if (med(1)) out.push(['Pris', med(1)]);
+  if (med(0)) out.push(['Oublié', med(0)]);
+  if (withNotes && d.note) out.push(['Note', d.note]);
+  return out;
+}
+
+function sumView() {
+  const s = summary(), bars = rows => {
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    return `<ul class="bars">${rows.map(([l, n, pre = '']) => `<li>${pre}<span>${l}</span><i>${n ? `<u style="width:${n / max * 100}%"></u>` : ''}</i><b>${n}</b></li>`).join('')}</ul>`;
+  };
+  const chips = [[30, '30 jours'], [90, '3 mois'], [180, '6 mois'], [0, 'Tout']].map(([v, l]) => `<button data-period="${v}" aria-pressed="${period === v}">${l}</button>`).join('');
+  const top = `<header class="top"><h1>Résumé<span class="paper"> du suivi digestif</span></h1><p>Du ${long(s.from)} au ${long(s.to)}</p>
+    <p class="paper">Nom : ……………………………………………</p><p class="paper tiny">Données saisies par le patient dans l’application Carnet digestif, sans interprétation médicale. Un jour non renseigné n’est pas un jour sans symptôme.</p><div class="chips" role="group" aria-label="Période">${chips}</div></header>`;
+  if (!s.keys.length) return `${top}<p class="pad">Aucune saisie sur cette période.</p>`;
+
+  const alerts = [s.blood.length && `<li>${icon('drop')}<span><b>Sang : ${plural(s.blood.length, 'jour')}</b>${s.blood.map(short).join(', ')}</span></li>`,
+    s.dark.length && `<li>${icon('alert')}<span><b>Selles noires ou rougeâtres : ${plural(s.dark.length, 'jour')}</b>${s.dark.map(short).join(', ')}</span></li>`].filter(Boolean).join('');
+  const t = s.types, typed = s.stools - t[0], pct = (...i) => typed ? Math.round(i.reduce((a, x) => a + t[x], 0) / typed * 100) : 0;
+  const pain = (f, l) => { const n = s[f].reduce((a, b) => a + b); return n ? `<h3>${l}</h3>${bars([4, 3, 2, 1, 0].filter(i => s[f][i]).map(i => [PAIN[i], s[f][i]]))}` : ''; };
+  const pains = pain('during', 'Pendant les selles') + pain('outside', 'Hors selles');
+  const syms = Object.entries(s.sym).sort((a, b) => b[1] - a[1]), meds = Object.entries(s.meds);
+
+  return `${top}
+    <section class="sec facts"><div><strong>${s.keys.length}</strong>jour${s.keys.length > 1 ? 's' : ''} renseigné${s.keys.length > 1 ? 's' : ''} sur ${s.span}</div>
+      <div><strong>${s.stoolDays ? num(s.stools / s.stoolDays) : '0'}</strong>selle${s.stools / s.stoolDays >= 2 ? 's' : ''} par jour avec selles</div><div><strong>${s.max}</strong>selle${s.max > 1 ? 's' : ''} au maximum en un jour</div></section>
+    <section class="sec blood"><div class="head">${icon('alert')}<h2>À signaler</h2></div>${alerts ? `<ul class="alerts">${alerts}</ul>` : '<p>Aucun sang ni couleur noire ou rougeâtre noté.</p>'}</section>
+    <section class="sec stool"><div class="head">${bristol(4)}<h2>Selles</h2><span class="n">${s.stools}</span></div>${
+      typed ? `<h3>Types de Bristol</h3>${bars([1, 2, 3, 4, 5, 6, 7].map(i => [`${i} · ${BRISTOL[i][0]}`, t[i]]))}
+      <p class="split">Dures (1-2) <b>${pct(1, 2)} %</b> · Intermédiaires (3-5) <b>${pct(3, 4, 5)} %</b> · Molles ou liquides (6-7) <b>${pct(6, 7)} %</b></p>` : '<p>Aucun type noté.</p>'}${
+      s.mucus || s.strain ? `<p class="split">Glaires <b>${s.mucus}</b> · Effort <b>${s.strain}</b></p>` : ''}</section>
+    <section class="sec pain"><div class="head">${icon('pulse')}<h2>Douleur au ventre</h2><span class="n">en jours</span></div>${pains || '<p>Aucune intensité notée.</p>'}</section>
+    <section class="sec symp"><div class="head">${icon('steth')}<h2>Symptômes</h2><span class="n">en jours</span></div>${syms.length ? bars(syms.map(([k, n]) => [symLabel(k), n])) : '<p>Aucun symptôme noté.</p>'}</section>
+    <section class="sec med"><div class="head">${icon('pill')}<h2>Traitement</h2></div>${meds.length ? `<ul class="meds sumup">${meds.map(([id, m]) =>
+      `<li><b>${esc(medName(id))}</b><span>${medLine(id, m)}<br><em>. </em>${m.first === m.last ? 'Noté le ' + short(m.first) : `Noté du ${short(m.first)} au ${short(m.last)}`}</span></li>`).join('')}</ul>` : '<p>Aucun traitement noté.</p>'}</section>
+    <section class="sec journal"><div class="head">${icon('cal')}<h2>Jour par jour</h2></div>
+      <button class="check" data-notes aria-pressed="${withNotes}">${icon('check')}Inclure repas et notes</button>
+      ${s.keys.map(k => [k, dayLines(db.days[k])]).filter(x => x[1].length).reverse().map(([k, l]) => `<article><h3>${fmt(toDate(k), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h3><dl>${
+        l.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></article>`).join('')}</section>
+    <div class="dock"><button class="btn" data-print>${icon('print')}PDF ou imprimer</button><button class="round" data-copy aria-label="Copier le résumé en texte">${icon('copy')}</button></div>`;
+}
+function summaryText() {
+  const s = summary(), L = [`RÉSUMÉ DU SUIVI DIGESTIF`, `Du ${long(s.from)} au ${long(s.to)}`, `${s.keys.length} jour(s) renseigné(s) sur ${s.span}`, ''];
+  const days = (a, labels) => a.map((n, i) => n ? `${labels[i].toLowerCase()} ${plural(n, 'jour')}` : '').filter(Boolean).reverse().join(', ');
+  L.push(`Sang : ${s.blood.length ? s.blood.map(short).join(', ') : 'aucun noté'}`);
+  if (s.dark.length) L.push(`Selles noires ou rougeâtres : ${s.dark.map(short).join(', ')}`);
+  if (s.stools) L.push(`Selles : ${s.stools} au total, ${num(s.stools / s.stoolDays)} par jour avec selles, ${s.max} au maximum`,
+    `Bristol : ${s.types.map((n, i) => i && n ? `type ${i} ×${n}` : '').filter(Boolean).join(', ') || 'non noté'}`);
+  for (const [f, l] of [['during', 'pendant les selles'], ['outside', 'hors selles']]) if (s[f].some(Boolean)) L.push(`Douleur ${l} : ${days(s[f], PAIN)}`);
+  const sy = Object.entries(s.sym).sort((a, b) => b[1] - a[1]);
+  if (sy.length) L.push(`Symptômes : ${sy.map(([k, n]) => `${symLabel(k).toLowerCase()} ${plural(n, 'jour')}`).join(', ')}`);
+  for (const [id, m] of Object.entries(s.meds)) L.push(`${medName(id)} : ${medLine(id, m)}`);
+  L.push('', 'JOUR PAR JOUR');
+  for (const k of [...s.keys].reverse()) { const l = dayLines(db.days[k]); if (l.length) L.push(`${long(k)} : ${l.map(([a, b]) => `${a} : ${b}`).join(' | ')}`); }
+  return L.join('\n');
+}
+async function printSummary() {
+  if (window.top !== window) return ask('Impression indisponible ici', 'Ouvrez l’app installée sur votre téléphone, ou copiez le résumé en texte.', [['Compris', null]]);
+  if (!await ask('Créer le PDF', 'Choisissez « Enregistrer au format PDF ». Ce fichier ne sera pas protégé par votre code.', [['Continuer', true], ['Annuler', null, 'line']]) || !db) return;
+  const title = document.title; document.title = `Resume-digestif-${today()}`;   // nom proposé pour le fichier
+  window.print(); setTimeout(() => { document.title = title; }, 1000);
+}
+
+/* ---------- 11. Actions ---------- */
 $('nav').onclick = e => {
   const b = e.target.closest('[data-nav]'); if (!b) return;
   if (b.dataset.nav === 'day') date = today();
@@ -460,9 +622,21 @@ $('view').onclick = async e => {
     const on = !dayOf(date).sym.includes(a.sym);
     edit(d => { d.sym = on ? [...d.sym, a.sym] : d.sym.filter(x => x !== a.sym); });
     b.setAttribute('aria-pressed', on); refreshDay();
+  } else if (a.med) {
+    const v = +a.v, on = dayOf(date).meds[a.med] !== v;   // un second appui retire la réponse
+    edit(d => { if (on) d.meds[a.med] = v; else delete d.meds[a.med]; });
+    refreshDay(); $('view').querySelector(`[data-med="${a.med}"][data-v="${v}"]`)?.focus({ preventScroll: true });
+  } else if ('allMeds' in a) {
+    edit(d => { for (const m of medsOf(d)) d.meds[m.id] = 1; }); refreshDay();
+  } else if ('medList' in a) editMeds();
+  else if (a.period) { period = +a.period; render(false); }
+  else if ('notes' in a) { withNotes = !withNotes; render(false); }
+  else if ('print' in a) printSummary();
+  else if ('copy' in a) {
+    try { await navigator.clipboard.writeText(summaryText()); toast('Résumé copié'); } catch { toast('Échec de la copie'); }
   } else if ('wipeDay' in a) {
     const k = date;
-    if (await ask('Effacer la journée ?', 'Selles, douleurs, symptômes et note.', [['Effacer', true, 'bad'], ['Garder', null, 'line']]) && db) {
+    if (await ask('Effacer la journée ?', 'Selles, douleurs, symptômes, traitement et note.', [['Effacer', true, 'bad'], ['Garder', null, 'line']]) && db) {
       clearTimeout(noteTimer); noteTimer = 0;
       delete db.days[k]; save('Journée effacée'); render();
     }
@@ -486,7 +660,7 @@ $('view').addEventListener('touchend', e => {
   if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) moveMonth(dx < 0 ? 1 : -1);
 }, { passive: true });
 
-/* ---------- 10. Réglages : export, import, code, effacement ---------- */
+/* ---------- 12. Réglages : export, import, code, effacement ---------- */
 // Dans l'aperçu Claude, l'enregistrement de fichier passe par la plateforme
 let downloads = null;
 if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { downloads = d; }, () => {});
@@ -506,7 +680,7 @@ const settings = {
     if (!kind || !db) return;
     if (noteTimer) save(''); await queue;
     const head = { app: 'carnet-digestif', format: 1, date: today() };
-    const text = JSON.stringify(kind === 'enc' ? { ...head, vault: store.get(VAULT) } : { ...head, days: db.days }, null, 2);
+    const text = JSON.stringify(kind === 'enc' ? { ...head, vault: store.get(VAULT) } : { ...head, meds: db.meds, days: db.days }, null, 2);
     const name = `carnet-${today()}${kind === 'enc' ? '-chiffre' : ''}.json`;
     let ok = false;
     try { ok = await saveFile(name, text); } catch { /* refusé : on propose la copie */ }
@@ -552,12 +726,19 @@ const settings = {
     const mode = !Object.keys(db.days).length ? 'all' : await ask(`${n} jour${n > 1 ? 's' : ''} trouvé${n > 1 ? 's' : ''}`,
       'Fusionner complète vos données. Remplacer les efface d’abord.', [['Fusionner', 'merge'], ['Remplacer tout', 'all', 'line bad'], ['Annuler', null, 'line']]);
     if (!mode || !db) return;
-    if (mode === 'all') db.days = data.days;
-    else for (const [k, d] of Object.entries(data.days)) {      // fusion : vos saisies actuelles restent prioritaires
+    // Un même médicament peut porter un autre identifiant dans le fichier : on rapproche par le nom
+    if (mode === 'all') { db.meds = data.meds; db.days = data.days; }
+    const same = {};
+    if (mode !== 'all') for (const m of data.meds) {
+      const mine = db.meds.find(x => x.id === m.id) || db.meds.find(x => x.name.toLowerCase() === m.name.toLowerCase());
+      if (mine) same[m.id] = mine.id; else { db.meds.push(m); same[m.id] = m.id; }
+    }
+    if (mode !== 'all') for (const [k, d] of Object.entries(data.days)) {      // fusion : vos saisies actuelles restent prioritaires
+      d.meds = Object.fromEntries(Object.entries(d.meds).map(([id, v]) => [same[id], v]));
       const cur = db.days[k]; if (!cur) { db.days[k] = d; continue; }
       const ids = new Set(cur.stools.map(s => s.id));
       cur.stools.push(...d.stools.filter(s => !ids.has(s.id)));
-      cur.during ??= d.during; cur.outside ??= d.outside; cur.note ||= d.note;
+      cur.during ??= d.during; cur.outside ??= d.outside; cur.note ||= d.note; cur.meds = { ...d.meds, ...cur.meds };
       cur.sym = [...new Set([...cur.sym, ...d.sym])];
     }
     await save('Importé'); view = 'cal'; render();
@@ -580,7 +761,7 @@ const settings = {
   },
 };
 
-/* ---------- 11. Cycle de vie ---------- */
+/* ---------- 13. Cycle de vie ---------- */
 // Bouton « retour » d'Android dans l'app installée : ferme la fenêtre, puis revient au calendrier
 let guarded = false;
 function guard() { if (!guarded && window.top === window) { try { history.pushState({ g: 1 }, ''); guarded = true; } catch { /* sans effet */ } } }
@@ -613,7 +794,7 @@ async function start() {
   if (store.get(VAULT)) await askPin({ title: 'Carnet digestif', sub: 'Saisissez votre code', check: tryUnlock, forgot: true });
   else {
     const code = await choosePin('Créez votre code', '4 à 12 chiffres, 6 ou plus conseillés.\nCode oublié = données perdues.', false);
-    session = await newSession(code); db = { v: 1, days: {}, backup: null };
+    session = await newSession(code); db = { v: 1, days: {}, meds: [], backup: null };
     await save('');
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // évite le nettoyage automatique
   }
@@ -623,5 +804,10 @@ async function start() {
 start();
 
 // Hors ligne : seulement si l'app est hébergée à sa propre adresse
-if (window.top === window && 'serviceWorker' in navigator && /^http/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (window.top === window && 'serviceWorker' in navigator && /^http/.test(location.protocol)) {
+  const had = navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Nouvelle version reçue : rechargement seulement si l'app est encore verrouillée, rien de saisi
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !db && !pin) location.reload(); });
+}
 }
