@@ -1,0 +1,24 @@
+CARNET DIGESTIF
+
+Aucune donnée personnelle ne se trouve dans ces fichiers : elles restent
+chiffrées dans le navigateur de votre téléphone.
+
+INSTALLER SUR ANDROID
+1. Mettez ce dossier en ligne sur un hébergement https (par exemple Netlify
+   ou GitHub Pages). L'adresse https est obligatoire pour le chiffrement.
+2. Ouvrez l'adresse obtenue avec Chrome sur le téléphone.
+3. Menu de Chrome > « Ajouter à l'écran d'accueil » > « Installer ».
+L'application fonctionne ensuite sans connexion.
+
+TESTER SUR UN ORDINATEUR
+Dans ce dossier : python3 -m http.server 8000
+puis ouvrez http://localhost:8000
+
+FICHIERS
+index.html     structure de la page
+style.css      apparence (couleurs en tête de fichier)
+icons.js       icônes Lucide (licence ISC)
+app.js         logique, chiffrement, écrans
+sw.js          fonctionnement hors ligne
+manifest.json  installation sur l'écran d'accueil
+figtree.woff2  police Figtree (licence OFL, voir FONT-LICENSE.txt)

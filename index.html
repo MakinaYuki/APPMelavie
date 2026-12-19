@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carnet digestif</title>
+<meta name="claude:search" content="Carnet digestif : application mobile en français pour suivre chaque jour son syndrome de l'intestin irritable. Calendrier mensuel à points de couleur, selles selon l'échelle de Bristol, douleurs, symptômes et repas, à saisir par icônes. Données chiffrées sur l'appareil et protégées par un code PIN. Journal SII, tracker IBS, suivi de santé.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Interdit tout envoi de données vers un autre serveur -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#ffd8c0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3b2231" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Application : en-tête + vue défilante + navigation basse -->
+<div id="app" hidden>
+  <main id="view" tabindex="-1"></main>
+  <nav id="nav" aria-label="Navigation principale"></nav>
+</div>
+
+<!-- Écran du code PIN (création, ouverture, changement) -->
+<section id="lock" aria-label="Code PIN">
+  <svg class="path" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M-20 60H300a34 34 0 0 1 0 68H110a34 34 0 0 0 0 68H420"/>
+    <circle class="c1" cx="92" cy="60" r="10"/><circle class="c2" cx="334" cy="94" r="10"/>
+    <circle class="c3" cx="190" cy="128" r="10"/><circle class="c4" cx="262" cy="196" r="10"/>
+  </svg>
+  <div class="pin">
+    <h1 id="pinTitle">Carnet digestif</h1>
+    <p id="pinSub"></p>
+    <div id="pinDots" role="img" aria-label="Aucun chiffre saisi"></div>
+    <p id="pinErr" role="alert"></p>
+    <div id="pad"></div>
+    <div class="row"><button id="pinForgot" class="link" hidden>Code oublié ?</button><button id="pinCancel" class="link" hidden>Annuler</button></div>
+  </div>
+</section>
+
+<!-- Fiche d'une selle, puis boîte de dialogue générique -->
+<dialog id="sheet" aria-label="Détail de la selle"></dialog>
+<dialog id="ask"></dialog>
+<div id="toast" role="status" popover="manual"></div>
+
+<noscript>Cette application a besoin de JavaScript.</noscript>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
