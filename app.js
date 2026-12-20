@@ -14,6 +14,9 @@ const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hi
 const face = mouth => `<circle cx="12" cy="12" r="10"/><path d="M9 9.5h.01M15 9.5h.01"/><path d="${mouth}"/>`;
 const ICONS = {
   ...LUCIDE,
+  sun: '<circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" />',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />',
+  phone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2" /> <path d="M12 18h.01" />',
   pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" /> <path d="m8.5 8.5 7 7" />',
   report: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" />',
   print: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" />',
@@ -50,7 +53,8 @@ const SYMPTOMS = {
   ballonnements: ['Ballonnements', 'bloat'], gaz: ['Gaz', 'wind'], crampes: ['Crampes', 'zap'], urgence: ['Urgence', 'timer'],
   incomplete: ['Évacuation incomplète', 'half'], nausees: ['Nausées', 'nausea'], fatigue: ['Fatigue', 'battery'], stress: ['Stress', 'brain'],
 };
-const SKINS = { prune: 'Prune', lagon: 'Lagon', sauge: 'Sauge', sable: 'Sable' };
+const SKINS = { prune: 'Violet', lagon: 'Lagon', sauge: 'Jade', sable: 'Orange', gris: 'Gris' };
+const MODES = { auto: ['Auto', 'phone'], light: ['Clair', 'sun'], dark: ['Sombre', 'moon'] };
 const NOTE_MAX = 300, MED_MAX = 40, PIN_MIN = 4, PIN_MAX = 12;
 
 /* ---------- 2. Dates (toujours en heure locale) ---------- */
@@ -96,19 +100,29 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch { /* stockage indisponible */ } },
 };
 
-// Palette : simple préférence d'affichage, gardée hors du coffre pour habiller aussi l'écran du code
-const SKIN = 'carnet.skin';
-function paint(name) {
-  document.documentElement.dataset.skin = Object.hasOwn(SKINS, name) ? name : 'prune';
-  try {                                    // accorde la barre d'état du téléphone
-    const x = document.createElement('canvas').getContext('2d');
-    x.fillStyle = getComputedStyle(document.body).backgroundColor; x.fillRect(0, 0, 1, 1);
+// Apparence : simples préférences d'affichage, gardées hors du coffre pour habiller aussi l'écran du code
+const SKIN = 'carnet.skin', MODE = 'carnet.mode';
+const look = { skin: store.get(SKIN), mode: store.get(MODE) };
+function paint() {
+  if (!Object.hasOwn(SKINS, look.skin)) look.skin = 'prune';
+  if (!Object.hasOwn(MODES, look.mode)) look.mode = 'auto';
+  const root = document.documentElement;
+  root.dataset.skin = look.skin;
+  if (look.mode === 'auto') delete root.dataset.mode; else root.dataset.mode = look.mode;   // auto : suit le téléphone
+  try {                                    // barre d'état du téléphone dans la couleur du bandeau
+    const x = document.createElement('canvas').getContext('2d'), e = document.createElement('i');
+    e.style.color = 'var(--band)'; document.body.append(e); x.fillStyle = getComputedStyle(e).color; e.remove(); x.fillRect(0, 0, 1, 1);
     const rgb = `rgb(${[...x.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',')})`;
     for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = rgb;
   } catch { /* sans gravité */ }
 }
-paint(store.get(SKIN));
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => paint(store.get(SKIN)));
+function setLook(k, v) {
+  look[k] = v; paint();
+  try { store.set(k === 'skin' ? SKIN : MODE, v); } catch { /* valable jusqu'à la fermeture */ }
+  render(false); $('view').querySelector(`[data-${k}=${v}]`).focus({ preventScroll: true });
+}
+paint();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
 
 /* ---------- 4. État et sauvegarde automatique ---------- */
 let db = null;        // { v, days: { 'AAAA-MM-JJ': jour }, meds: [{ id, name, stop }], backup: 'AAAA-MM-JJ' | null }
@@ -281,7 +295,7 @@ $('pinForgot').onclick = async () => {
 async function confirmWipe(title, text) {
   if (!await ask(title, text, [['Tout effacer', true, 'line bad'], ['Garder mes données', null]])) return false;
   if (!await ask('Effacer définitivement ?', 'Cette action est irréversible.', [['Garder mes données', null], ['Oui, effacer', true, 'bad']])) return false;
-  await queue; store.del(VAULT); store.del(TRIES); store.del(SKIN);
+  await queue; store.del(VAULT); store.del(TRIES); store.del(SKIN); store.del(MODE);
   return true;
 }
 
@@ -400,8 +414,10 @@ function setView() {
   const last = db.backup ? 'Dernière : ' + fmt(toDate(db.backup), { day: 'numeric', month: 'long', year: 'numeric' }) : 'Aucune sauvegarde';
   const item = (a, i, t, s, c = '') => `<button class="item ${c}" data-set="${a}">${icon(i)}<span>${t}<small>${s}</small></span></button>`;
   return `<header class="top"><h1>Réglages</h1><p style="margin-top:6px">${n} jour${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''} sur cet appareil</p></header>
-    <div class="set"><div class="skins" role="group" aria-label="Couleurs">${Object.entries(SKINS).map(([k, l]) =>
-      `<button data-skin="${k}" aria-pressed="${k === document.documentElement.dataset.skin}"><i></i>${l}</button>`).join('')}</div></div>
+    <div class="set"><div class="mode" role="group" aria-label="Luminosité">${Object.entries(MODES).map(([k, [l, i]]) =>
+      `<button data-mode="${k}" aria-pressed="${k === look.mode}">${icon(i)}${l}</button>`).join('')}</div>
+      <div class="skins" role="group" aria-label="Couleurs">${Object.entries(SKINS).map(([k, l]) =>
+      `<button data-skin="${k}" aria-pressed="${k === look.skin}"><i></i>${l}</button>`).join('')}</div></div>
     <div class="set">${item('export', 'down', 'Exporter', last)}${item('import', 'up', 'Importer', 'Fichier JSON')}${
       item('pin', 'key', 'Changer le code', '4 à 12 chiffres')}${item('lock', 'lock', 'Verrouiller', 'Automatique après 2 min en arrière-plan')}${
       item('reset', 'trash', 'Tout effacer', 'Données et code', 'bad')}</div>`;
@@ -560,7 +576,7 @@ function sumView() {
   const chips = [[30, '30 jours'], [90, '3 mois'], [180, '6 mois'], [0, 'Tout']].map(([v, l]) => `<button data-period="${v}" aria-pressed="${period === v}">${l}</button>`).join('');
   const top = `<header class="top"><h1>Résumé<span class="paper"> du suivi digestif</span></h1><p>Du ${long(s.from)} au ${long(s.to)}</p>
     <p class="paper">Nom : ……………………………………………</p><p class="paper tiny">Données saisies par le patient dans l’application Carnet digestif, sans interprétation médicale. Un jour non renseigné n’est pas un jour sans symptôme.</p><div class="chips" role="group" aria-label="Période">${chips}</div></header>`;
-  if (!s.keys.length) return `${top}<p class="pad">Aucune saisie sur cette période.</p>`;
+  if (!s.keys.length) return `${top}<p class="sec">Aucune saisie sur cette période.</p>`;
 
   const alerts = [s.blood.length && `<li>${icon('drop')}<span><b>Sang : ${plural(s.blood.length, 'jour')}</b>${s.blood.map(short).join(', ')}</span></li>`,
     s.dark.length && `<li>${icon('alert')}<span><b>Selles noires ou rougeâtres : ${plural(s.dark.length, 'jour')}</b>${s.dark.map(short).join(', ')}</span></li>`].filter(Boolean).join('');
@@ -645,10 +661,9 @@ $('view').onclick = async e => {
   } else if ('allMeds' in a) {
     edit(d => { for (const m of medsOf(d)) d.meds[m.id] = 1; }); refreshDay();
   } else if ('medList' in a) editMeds();
-  else if (a.skin) {
-    try { store.set(SKIN, a.skin); } catch { /* valable jusqu'à la fermeture */ }
-    paint(a.skin); render(false); $('view').querySelector(`[data-skin=${a.skin}]`).focus({ preventScroll: true });
-  } else if (a.period) { period = +a.period; render(false); }
+  else if (a.skin) setLook('skin', a.skin);
+  else if (a.mode) setLook('mode', a.mode);
+  else if (a.period) { period = +a.period; render(false); }
   else if ('notes' in a) { withNotes = !withNotes; render(false); }
   else if ('print' in a) printSummary();
   else if ('copy' in a) {
