@@ -50,6 +50,7 @@ const SYMPTOMS = {
   ballonnements: ['Ballonnements', 'bloat'], gaz: ['Gaz', 'wind'], crampes: ['Crampes', 'zap'], urgence: ['Urgence', 'timer'],
   incomplete: ['Évacuation incomplète', 'half'], nausees: ['Nausées', 'nausea'], fatigue: ['Fatigue', 'battery'], stress: ['Stress', 'brain'],
 };
+const SKINS = { prune: 'Prune', lagon: 'Lagon', sauge: 'Sauge', sable: 'Sable' };
 const NOTE_MAX = 300, MED_MAX = 40, PIN_MIN = 4, PIN_MAX = 12;
 
 /* ---------- 2. Dates (toujours en heure locale) ---------- */
@@ -94,6 +95,20 @@ const store = {
   set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
   del(k) { try { localStorage.removeItem(k); } catch { /* stockage indisponible */ } },
 };
+
+// Palette : simple préférence d'affichage, gardée hors du coffre pour habiller aussi l'écran du code
+const SKIN = 'carnet.skin';
+function paint(name) {
+  document.documentElement.dataset.skin = Object.hasOwn(SKINS, name) ? name : 'prune';
+  try {                                    // accorde la barre d'état du téléphone
+    const x = document.createElement('canvas').getContext('2d');
+    x.fillStyle = getComputedStyle(document.body).backgroundColor; x.fillRect(0, 0, 1, 1);
+    const rgb = `rgb(${[...x.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',')})`;
+    for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = rgb;
+  } catch { /* sans gravité */ }
+}
+paint(store.get(SKIN));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => paint(store.get(SKIN)));
 
 /* ---------- 4. État et sauvegarde automatique ---------- */
 let db = null;        // { v, days: { 'AAAA-MM-JJ': jour }, meds: [{ id, name, stop }], backup: 'AAAA-MM-JJ' | null }
@@ -266,7 +281,7 @@ $('pinForgot').onclick = async () => {
 async function confirmWipe(title, text) {
   if (!await ask(title, text, [['Tout effacer', true, 'line bad'], ['Garder mes données', null]])) return false;
   if (!await ask('Effacer définitivement ?', 'Cette action est irréversible.', [['Garder mes données', null], ['Oui, effacer', true, 'bad']])) return false;
-  await queue; store.del(VAULT); store.del(TRIES);
+  await queue; store.del(VAULT); store.del(TRIES); store.del(SKIN);
   return true;
 }
 
@@ -325,9 +340,8 @@ function calView() {
   return `<header class="top"><div class="bar">
       <button class="round" data-month="-1" aria-label="Mois précédent">${icon('left')}</button>
       <div class="month"><h1>${fmt(first, { month: 'long' })}</h1><p>${y}</p></div>
-      <button class="round" data-month="1" aria-label="Mois suivant" ${month >= now.slice(0, 7) ? 'disabled' : ''}>${icon('right')}</button></div>
-      <div class="week" aria-hidden="true">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(x => `<span>${x}</span>`).join('')}</div></header>
-    <div class="days">${cells}</div>
+      <button class="round" data-month="1" aria-label="Mois suivant" ${month >= now.slice(0, 7) ? 'disabled' : ''}>${icon('right')}</button></div></header>
+    <div class="cal"><div class="week" aria-hidden="true">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(x => `<span>${x}</span>`).join('')}</div><div class="days">${cells}</div></div>
     <div class="sum">${tile('stool', sum.stools, sum.stools > 1 ? 'Selles' : 'Selle')}${tile('pain', sum.pain + ' j', 'Symptômes')}${tile('med', sum.med + ' j', 'Traitement')}${
       tile('note', sum.note, sum.note > 1 ? 'Notes' : 'Note')}${tile('blood', sum.blood + ' j', 'Sang', icon('drop'))}</div>
     <div class="pad"><button class="btn" data-today>${month === now.slice(0, 7) ? icon('plus') + 'Saisir aujourd’hui' : icon('cal') + 'Aujourd’hui'}</button></div>`;
@@ -335,12 +349,12 @@ function calView() {
 
 function dayView() {
   const d = dayOf(date), now = today();
-  const rel = date === now ? 'Aujourd’hui' : date === shift(now, -1) ? 'Hier' : toDate(date).getFullYear();
+  const rel = date === now ? 'aujourd’hui' : date === shift(now, -1) ? 'hier' : toDate(date).getFullYear();
   const scale = (f, title) => `<h3 id="h-${f}">${title}</h3><div class="scale" role="group" aria-labelledby="h-${f}">${
     PAIN.map((l, n) => `<button class="pick" data-pain="${f}" data-n="${n}" aria-pressed="${d[f] === n}"><span class="disc" style="--k:${n}">${icon('p' + n)}</span>${l}</button>`).join('')}</div>`;
   return `<header class="top"><div class="bar">
       <button class="round" data-shift="-1" aria-label="Jour précédent">${icon('left')}</button>
-      <div class="month"><h1>${fmt(toDate(date), { weekday: 'long', day: 'numeric', month: 'long' })}</h1><p>${rel}</p></div>
+      <div class="month"><h1>${fmt(toDate(date), { day: 'numeric', month: 'long' })}</h1><p>${fmt(toDate(date), { weekday: 'long' })}${typeof rel === 'string' ? ', ' + rel : ' ' + rel}</p></div>
       <button class="round" data-shift="1" aria-label="Jour suivant" ${date >= now ? 'disabled' : ''}>${icon('right')}</button></div></header>
     <section class="sec stool" id="stools">${stoolSection(d)}</section>
     <section class="sec pain"><div class="head">${icon('pulse')}<h2>Douleur au ventre</h2></div>${scale('during', 'Pendant les selles')}${scale('outside', 'Hors selles')}</section>
@@ -386,6 +400,8 @@ function setView() {
   const last = db.backup ? 'Dernière : ' + fmt(toDate(db.backup), { day: 'numeric', month: 'long', year: 'numeric' }) : 'Aucune sauvegarde';
   const item = (a, i, t, s, c = '') => `<button class="item ${c}" data-set="${a}">${icon(i)}<span>${t}<small>${s}</small></span></button>`;
   return `<header class="top"><h1>Réglages</h1><p style="margin-top:6px">${n} jour${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''} sur cet appareil</p></header>
+    <div class="set"><div class="skins" role="group" aria-label="Couleurs">${Object.entries(SKINS).map(([k, l]) =>
+      `<button data-skin="${k}" aria-pressed="${k === document.documentElement.dataset.skin}"><i></i>${l}</button>`).join('')}</div></div>
     <div class="set">${item('export', 'down', 'Exporter', last)}${item('import', 'up', 'Importer', 'Fichier JSON')}${
       item('pin', 'key', 'Changer le code', '4 à 12 chiffres')}${item('lock', 'lock', 'Verrouiller', 'Automatique après 2 min en arrière-plan')}${
       item('reset', 'trash', 'Tout effacer', 'Données et code', 'bad')}</div>`;
@@ -555,8 +571,8 @@ function sumView() {
 
   return `${top}
     <section class="sec facts"><div><strong>${s.keys.length}</strong>jour${s.keys.length > 1 ? 's' : ''} renseigné${s.keys.length > 1 ? 's' : ''} sur ${s.span}</div>
-      <div><strong>${s.stoolDays ? num(s.stools / s.stoolDays) : '0'}</strong>selle${s.stools / s.stoolDays >= 2 ? 's' : ''} par jour avec selles</div><div><strong>${s.max}</strong>selle${s.max > 1 ? 's' : ''} au maximum en un jour</div></section>
-    <section class="sec blood"><div class="head">${icon('alert')}<h2>À signaler</h2></div>${alerts ? `<ul class="alerts">${alerts}</ul>` : '<p>Aucun sang ni couleur noire ou rougeâtre noté.</p>'}</section>
+      <div><strong>${s.stoolDays ? num(s.stools / s.stoolDays) : '0'}</strong>selle${s.stools / s.stoolDays >= 2 ? 's' : ''} par jour avec selles</div><div><strong>${s.max}</strong>selle${s.max > 1 ? 's' : ''} au plus en un jour</div></section>
+    <section class="sec blood ${alerts ? 'alert' : ''}"><div class="head">${icon('alert')}<h2>À signaler</h2></div>${alerts ? `<ul class="alerts">${alerts}</ul>` : '<p>Aucun sang ni couleur noire ou rougeâtre noté.</p>'}</section>
     <section class="sec stool"><div class="head">${bristol(4)}<h2>Selles</h2><span class="n">${s.stools}</span></div>${
       typed ? `<h3>Types de Bristol</h3>${bars([1, 2, 3, 4, 5, 6, 7].map(i => [`${i} · ${BRISTOL[i][0]}`, t[i]]))}
       <p class="split">Dures (1-2) <b>${pct(1, 2)} %</b> · Intermédiaires (3-5) <b>${pct(3, 4, 5)} %</b> · Molles ou liquides (6-7) <b>${pct(6, 7)} %</b></p>` : '<p>Aucun type noté.</p>'}${
@@ -629,7 +645,10 @@ $('view').onclick = async e => {
   } else if ('allMeds' in a) {
     edit(d => { for (const m of medsOf(d)) d.meds[m.id] = 1; }); refreshDay();
   } else if ('medList' in a) editMeds();
-  else if (a.period) { period = +a.period; render(false); }
+  else if (a.skin) {
+    try { store.set(SKIN, a.skin); } catch { /* valable jusqu'à la fermeture */ }
+    paint(a.skin); render(false); $('view').querySelector(`[data-skin=${a.skin}]`).focus({ preventScroll: true });
+  } else if (a.period) { period = +a.period; render(false); }
   else if ('notes' in a) { withNotes = !withNotes; render(false); }
   else if ('print' in a) printSummary();
   else if ('copy' in a) {
