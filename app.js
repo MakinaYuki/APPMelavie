@@ -89,7 +89,7 @@ const SYMPTOMS = {
   brulures: ['Brûlures', 'flame', 's'], remontees: ['Remontées acides', 'reflux', 's'], nausees: ['Nausées', 'nausea', 's'], vomissements: ['Vomisse\u00adments', 'vomit', 's'],
   lourdeur: ['Digestion lourde', 'weight', 's'], satiete: ['Satiété rapide', 'full', 's'], rots: ['Rots', 'burp', 's'], gonfle: ['Estomac gonflé', 'swell', 's'],
   ballonnements: ['Ballonne\u00adments', 'bloat', 'i'], gaz: ['Gaz', 'wind', 'i'], crampes: ['Crampes', 'zap', 'i'], urgence: ['Urgence', 'timer', 'i'],
-  incomplete: ['Évacuation incomplète', 'half', 'i'], constipation: ['Constipa\u00adtion', 'stop', 'i'], gargouillis: ['Gargouillis', 'wave', 'i'],
+  incomplete: ['Évacuation incomplète', 'half', 'i'], constipation: ['Constipa\u00adtion', 'stop', 'i'], gargouillis: ['Gargouillis', 'wave', 'i'], brulbas: ['Brûlures', 'flame', 'i'],
   fatigue: ['Fatigue', 'battery', 'g'], stress: ['Stress', 'brain', 'g'], fievre: ['Fièvre', 'thermo', 'g'], appetit: ['Perte d’appétit', 'apple', 'g'],
   pelvien: ['Crampes pelviennes', 'zap', 'r'], lombaire: ['Douleurs lombaires', 'bone', 'r'], transit: ['Transit perturbé', 'swap', 'r'], tete: ['Maux de tête', 'tete', 'r'], seins: ['Seins sensibles', 'heart', 'r'],
 };
