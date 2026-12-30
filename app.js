@@ -48,6 +48,9 @@ const ICONS = {
   chev: '<path d="m6 9 6 6 6-6" />',
   grid: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17" /> <polyline points="16 7 22 7 22 13" />',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  aim: '<line x1="2" x2="5" y1="12" y2="12" /> <line x1="19" x2="22" y1="12" y2="12" /> <line x1="12" x2="12" y1="2" y2="5" /> <line x1="12" x2="12" y1="19" y2="22" /> <circle cx="12" cy="12" r="7" /> <circle cx="12" cy="12" r="3" />',
+  user: '<circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" />',
+  ask: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" />',
   stomach: '<path d="M10 2v4c0 2-1.200 3.200-3 4.500C4.500 12.300 3 14.300 3 17c0 3 2 5 4.500 5 2 0 3-1 5-1 5 0 8.500-3.500 8.500-8 0-3.500-2.200-6-5-6-1.500 0-2-1-2-2.500V2"/>',
   gut: '<path d="M3 5h13.500a3.500 3.500 0 0 1 0 7h-9a3.500 3.500 0 0 0 0 7H21"/>',
   vomit: face('M8.500 15.500a3.500 2.500 0 0 1 7 0zM11 18v2M13.500 18v3'),
@@ -90,13 +93,19 @@ const SYMPTOMS = {
   lourdeur: ['Digestion lourde', 'weight', 's'], satiete: ['Satiété rapide', 'full', 's'], rots: ['Rots', 'burp', 's'], gonfle: ['Estomac gonflé', 'swell', 's'],
   ballonnements: ['Ballonne\u00adments', 'bloat', 'i'], gaz: ['Gaz', 'wind', 'i'], crampes: ['Crampes', 'zap', 'i'], urgence: ['Urgence', 'timer', 'i'],
   incomplete: ['Évacuation incomplète', 'half', 'i'], constipation: ['Constipa\u00adtion', 'stop', 'i'], gargouillis: ['Gargouillis', 'wave', 'i'], brulbas: ['Brûlures', 'flame', 'i'],
-  fatigue: ['Fatigue', 'battery', 'g'], stress: ['Stress', 'brain', 'g'], fievre: ['Fièvre', 'thermo', 'g'], appetit: ['Perte d’appétit', 'apple', 'g'],
+  fatigue: ['Fatigue', 'battery', 'g'], stress: ['Stress', 'brain', 'g'], fievre: ['Fièvre', 'thermo', 'g'], appetit: ['Perte d’appétit', 'apple', 'g'], reveil: ['Réveil la nuit', 'moon', 'g'],
   pelvien: ['Crampes pelviennes', 'zap', 'r'], lombaire: ['Douleurs lombaires', 'bone', 'r'], transit: ['Transit perturbé', 'swap', 'r'], tete: ['Maux de tête', 'tete', 'r'], seins: ['Seins sensibles', 'heart', 'r'],
 };
 const zone = z => Object.keys(SYMPTOMS).filter(k => SYMPTOMS[k][2] === z);
 const CYCLE = ['pelvien', 'lombaire', 'ballonnements', 'fatigue', 'transit', 'nausees', 'tete', 'seins'];
 const FLOW = ['', 'Traces', 'Légères', 'Moyennes', 'Abondantes'];
 const SLOTS = { matin: ['Matin', 'sunrise', 'Petit-déjeuner, réveil…'], midi: ['Midi', 'sun', 'Repas, après-midi…'], soir: ['Soir', 'moon', 'Dîner, nuit…'], plus: ['Notes complémentaires', 'noteb', 'Déclencheurs, contexte, questions…'] };
+// Carte du ventre, vue de face : la droite de la personne est à gauche du dessin, comme chez le médecin
+const SPOTS = { hd: 'Haut droit', hc: 'Creux de l’estomac', hg: 'Haut gauche', fd: 'Flanc droit', nb: 'Nombril', fg: 'Flanc gauche', bd: 'Bas droit', bc: 'Bas-ventre', bg: 'Bas gauche' };
+const WHEN = { jeun: 'À jeun', repas: 'Après le repas', mange: 'Calmée en mangeant', selles: 'Calmée par les selles', crises: 'Par crises', continue: 'Toute la journée' };
+const PRN = { ains: 'Anti-inflammatoire (ibuprofène…)', aspirine: 'Aspirine', paracetamol: 'Paracétamol', spasme: 'Contre les spasmes', acide: 'Contre l’acidité', diarrhee: 'Contre la diarrhée', laxatif: 'Laxatif', antibio: 'Antibiotique' };
+const PROFILE = { sante: ['Maladies et antécédents', 'Asthme, thyroïde…'], operations: ['Opérations', 'Appendicite en 2015…'], allergies: ['Allergies et intolérances', 'Médicaments, aliments…'], famille: ['Précisions sur la famille', 'Qui, à quel âge…'] };
+const FAMILY = { cancer: 'Cancer colorectal', polypes: 'Polypes du côlon', mici: 'Crohn ou rectocolite', coeliaque: 'Maladie cœliaque', estomac: 'Ulcère ou cancer de l’estomac', aucun: 'Rien de connu' };
 const EXAMS = { sang: 'Prise de sang', selles: 'Analyse de selles', urines: 'Analyse d’urines', souffle: 'Test respiratoire', gastro: 'Gastroscopie', colo: 'Coloscopie', echo: 'Échographie', scanner: 'Scanner', irm: 'IRM', autre: 'Autre examen' };
 const MARKERS = ['CRP', 'Hémoglobine', 'Leucocytes', 'Plaquettes', 'Ferritine', 'Vitamine B12', 'Folates', 'Albumine', 'TSH', 'ASAT', 'ALAT', 'Gamma-GT', 'Lipase', 'IgA totales', 'IgA anti-transglutaminase', 'Calprotectine fécale', 'Helicobacter pylori'];
 const SKINS = { prune: 'Violet', lagon: 'Lagon', sauge: 'Jade', sable: 'Orange', gris: 'Gris' };
@@ -181,11 +190,11 @@ let queue = Promise.resolve(), noteTimer = 0, hiddenAt = 0;
 // high : douleur à l'estomac ; during, outside : douleur aux intestins, pendant et hors selles (0 à 4)
 // flow : règles, 1 à 4 ; meds : { idDuTraitement: 1 pris | 0 oublié }
 const emptyNotes = () => ({ matin: '', midi: '', soir: '', plus: '' });
-const emptyDay = () => ({ stools: [], high: null, during: null, outside: null, sym: [], flow: null, meds: {}, notes: emptyNotes() });
-const newDb = () => ({ v: 2, days: {}, meds: [], exams: [], fileKey: null, noFlow: false, since: null, backup: null });
+const emptyDay = () => ({ stools: [], high: null, during: null, outside: null, sym: [], flow: null, weight: null, spots: [], when: [], prn: [], meds: {}, notes: emptyNotes() });
+const newDb = () => ({ v: 2, days: {}, meds: [], exams: [], questions: [], profile: { family: [] }, fileKey: null, noFlow: false, since: null, backup: null });
 const dayOf = k => db.days[k] || emptyDay();
 const hasNote = d => Object.values(d.notes).some(Boolean);
-const isEmpty = d => !d.stools.length && d.high === null && d.during === null && d.outside === null && d.flow === null && !d.sym.length && !Object.keys(d.meds).length && !hasNote(d);
+const isEmpty = d => !d.stools.length && d.high === null && d.during === null && d.outside === null && d.flow === null && d.weight === null && !d.spots.length && !d.when.length && !d.prn.length && !d.sym.length && !Object.keys(d.meds).length && !hasNote(d);
 const inZone = (d, z) => d.sym.some(x => SYMPTOMS[x][2] === z);
 const hasStomach = d => d.high > 0 || inZone(d, 's');
 const hasGut = d => d.during > 0 || d.outside > 0 || inZone(d, 'i');
@@ -239,6 +248,10 @@ function clean(raw) {
   const out = newDb();
   if (raw && /^[A-Za-z0-9+/]{43}=$/.test(raw.fileKey)) out.fileKey = raw.fileKey;
   out.noFlow = !!raw && raw.noFlow === true;
+  const known = (map, a) => Object.keys(map).filter(k => Array.isArray(a) && a.includes(k)), prof = raw && raw.profile && typeof raw.profile === 'object' ? raw.profile : {};
+  out.profile = { family: known(FAMILY, prof.family) };
+  for (const k in PROFILE) if (str(prof[k], 1)) out.profile[k] = str(prof[k], NOTE_MAX);
+  for (const q of Array.isArray(raw && raw.questions) ? raw.questions.slice(0, 50) : []) if (q && str(q.text, 200).trim()) out.questions.push({ id: /^[\w-]{1,40}$/.test(q.id) ? q.id : newId(), text: str(q.text, 200).trim(), done: q.done === true });
   for (const e of Array.isArray(raw && raw.exams) ? raw.exams.slice(0, 500) : []) { const x = cleanExam(e); if (x && !out.exams.some(y => y.id === x.id)) out.exams.push(x); }
   for (const m of Array.isArray(raw && raw.meds) ? raw.meds.slice(0, 50) : []) {
     if (!m || !/^[a-z][\w-]{0,40}$/i.test(m.id) || typeof m.name !== 'string' || !m.name.trim() || out.meds.some(x => x.id === m.id)) continue;
@@ -256,6 +269,8 @@ function clean(raw) {
         blood: s.blood === true, mucus: s.mucus === true, strain: s.strain === true,
       })),
       high: level(d.high), during: level(d.during), outside: level(d.outside), flow: level(d.flow) || null,
+      weight: Number.isFinite(d.weight) && d.weight >= 20 && d.weight <= 300 ? Math.round(d.weight * 10) / 10 : null,
+      spots: known(SPOTS, d.spots), when: known(WHEN, d.when), prn: known(PRN, d.prn),
       sym: Object.keys(SYMPTOMS).filter(x => Array.isArray(d.sym) && d.sym.includes(x)),
       meds: Object.fromEntries(out.meds.filter(m => d.meds && Object.hasOwn(d.meds, m.id) && (d.meds[m.id] === 1 || d.meds[m.id] === 0)).map(m => [m.id, d.meds[m.id]])),
       notes: d.notes && typeof d.notes === 'object' ? Object.fromEntries(Object.keys(SLOTS).map(k => [k, str(d.notes[k], NOTE_MAX)])) : splitNote(str(d.note, NOTE_MAX)),
@@ -492,7 +507,10 @@ function dayView() {
     <section class="sec stool" id="stools">${stoolSection(d)}</section>
     <section class="sec pain" id="s-high"><div class="head">${icon('stomach')}<h2>Estomac<small>Haut du ventre</small></h2></div>${scale('high', 'Douleur à l’estomac')}${tiles(zone('s'))}</section>
     <section class="sec gut" id="s-gut"><div class="head">${icon('gut')}<h2>Intestins<small>Bas du ventre, transit</small></h2></div>${scale('during', 'Douleur pendant les selles')}${scale('outside', 'Douleur hors selles')}${tiles(zone('i'))}</section>
-    <section class="sec symp" id="s-gen"><div class="head">${icon('steth')}<h2>État général</h2></div>${tiles(zone('g'))}</section>
+    <section class="sec symp" id="s-spot"><div class="head">${icon('aim')}<h2>Où et quand ?<small>Si vous avez eu mal au ventre</small></h2></div>
+      ${belly((k, l) => `<button data-multi="spots" data-v="${k}" aria-pressed="${d.spots.includes(k)}">${l}</button>`)}${opts('when', WHEN, d.when)}</section>
+    <section class="sec symp" id="s-gen"><div class="head">${icon('steth')}<h2>État général</h2></div>${tiles(zone('g'))}
+      <div class="weight"><label for="weight">Poids<small>Une fois par mois suffit</small></label><input id="weight" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="–" value="${d.weight === null ? '' : num(d.weight)}"><span>kg</span></div></section>
     ${db.noFlow ? '' : `<section class="sec flow" id="s-flow"><div class="head">${icon('cycle')}<h2>Règles</h2></div>
       <div class="scale four" role="group" aria-label="Intensité des règles">${[1, 2, 3, 4].map(n => `<button class="pick" data-flow="${n}" aria-pressed="${d.flow === n}"><span class="disc" style="--k:${n}">${icon('f' + n)}</span>${FLOW[n]}</button>`).join('')}</div>
       <h3>Symptômes associés</h3>${tiles(CYCLE)}</section>`}
@@ -501,11 +519,13 @@ function dayView() {
       `<div class="slot"><label for="note-${k}">${icon(i)}${l}</label><span id="count-${k}">${d.notes[k].length} / ${NOTE_MAX}</span><textarea id="note-${k}" data-slot="${k}" rows="2" maxlength="${NOTE_MAX}" placeholder="${ph}">${esc(d.notes[k])}</textarea></div>`).join('')}</section>
     <div class="pad"><button class="btn line bad" data-wipe-day ${isEmpty(d) ? 'hidden' : ''}>${icon('trash')}Effacer la journée</button></div>`;
 }
+const opts = (field, map, on) => `<div class="opts" role="group">${Object.entries(map).map(([k, l]) => `<button data-multi="${field}" data-v="${k}" aria-pressed="${on.includes(k)}">${l}</button>`).join('')}</div>`;
+const belly = (cell, sides = ['Votre droite', 'Votre gauche']) => `<div class="belly"><span>${sides[0]}</span><span>${sides[1]}</span><svg viewBox="0 0 270 210" preserveAspectRatio="none" aria-hidden="true"><path d="M22 0c4 45 16 70 13 100C31 140 8 165 4 210h262c-4-45-27-70-31-110-3-30 9-55 13-100z"/></svg><div>${Object.entries(SPOTS).map(([k, l]) => cell(k, l)).join('')}</div></div>`;
 // Raccourcis vers chaque rubrique ; une rubrique remplie est colorée
 function jumpBar(d) {
   return [['stools', 'Selles', bristol(4), 'stool', d.stools.length], ['s-high', 'Estomac', icon('stomach'), 'pain', hasStomach(d) || d.high !== null],
     ['s-gut', 'Intestins', icon('gut'), 'gut', hasGut(d) || d.during !== null || d.outside !== null], !db.noFlow && ['s-flow', 'Règles', icon('cycle'), 'flow', d.flow || inZone(d, 'r')],
-    ['meds', 'Soins', icon('pill'), 'med', Object.keys(d.meds).length], ['s-note', 'Notes', icon('meal'), 'note', hasNote(d)]]
+    ['meds', 'Soins', icon('pill'), 'med', Object.keys(d.meds).length || d.prn.length], ['s-note', 'Notes', icon('meal'), 'note', hasNote(d)]]
     .filter(Boolean).map(([id, l, i, c, on]) => `<button class="${c} ${on ? 'on' : ''}" data-jump="${id}"><span>${i}</span>${l}</button>`).join('');
 }
 function stoolSection(d) {
@@ -528,7 +548,8 @@ function medSection(d) {
     `<button data-med="${m.id}" data-v="${v}" aria-pressed="${d.meds[m.id] === v}" aria-label="${esc(m.name)} : ${l}">${l}</button>`).join('')}</li>`).join('');
   return `<div class="head">${icon('pill')}<h2>Traitement</h2>${list.length ? `<span class="n">${n} / ${list.length} pris</span>` : ''}</div>${
     rows ? `<ul class="meds">${rows}</ul>` : ''}${list.length > 1 && n < list.length ? `<button class="btn" data-all-meds>${icon('check')}Tout pris</button>` : ''}
-    <button class="btn ${list.length ? 'ghost' : ''}" data-med-list>${icon(list.length ? 'edit' : 'plus')}${list.length ? 'Ma liste' : 'Ajouter un traitement'}</button>`;
+    <button class="btn ${list.length ? 'ghost' : ''}" data-med-list>${icon(list.length ? 'edit' : 'plus')}${list.length ? 'Ma liste' : 'Ajouter un traitement'}</button>
+    <h3>Pris ponctuellement ce jour</h3>${opts('prn', PRN, d.prn)}`;
 }
 // Après un choix : rafraîchit le strict nécessaire, sans perdre le focus
 function refreshDay() {
@@ -669,7 +690,7 @@ function summary(to = today(), length = period) {
   const all = Object.keys(db.days).sort().filter(k => k <= to);
   const from = length ? shift(to, 1 - length) : all[0] || to, keys = all.filter(k => k >= from);
   const s = { from, to, keys, span: gap(from, to) + 1, stools: 0, stoolDays: 0, max: 0, types: Array(8).fill(0), colors: {}, noColor: 0, loose: 0,
-    blood: [], dark: [], red: [], pale: [], fever: [], severe: [], mucus: 0, strain: 0, highDays: 0, gutDays: 0, both: 0,
+    blood: [], dark: [], red: [], pale: [], fever: [], severe: [], night: [], weights: [], spots: {}, when: {}, prn: {}, anti: [], mucus: 0, strain: 0, highDays: 0, gutDays: 0, both: 0,
     high: Array(5).fill(0), during: Array(5).fill(0), outside: Array(5).fill(0), sym: {}, meds: {} };
   for (const k of keys) {
     const d = db.days[k], n = d.stools.length, color = c => d.stools.some(x => x.color === c);
@@ -682,6 +703,10 @@ function summary(to = today(), length = period) {
     if (color('noir')) s.dark.push(k); if (color('rouge')) s.red.push(k); if (color('pale')) s.pale.push(k);
     if (d.sym.includes('fievre')) s.fever.push(k);
     if (Math.max(d.high, d.during, d.outside) === 4) s.severe.push(k);
+    if (d.sym.includes('reveil')) s.night.push(k);
+    if (d.weight !== null) s.weights.push([k, d.weight]);
+    if (d.prn.includes('ains') || d.prn.includes('aspirine')) s.anti.push(k);
+    for (const f of ['spots', 'when', 'prn']) for (const x of d[f]) s[f][x] = (s[f][x] || 0) + 1;
     s.highDays += hasStomach(d); s.gutDays += hasGut(d); s.both += hasStomach(d) && hasGut(d);
     for (const f of ['high', 'during', 'outside']) if (d[f] !== null) s[f][d[f]]++;
     for (const x of d.sym) s.sym[x] = (s.sym[x] || 0) + 1;
@@ -727,10 +752,11 @@ function dayLines(d) {
     s.time && s.time.replace(':', ' h '), s.type ? `type ${s.type} (${BRISTOL[s.type][0].toLowerCase()})` : 'type non noté', s.color && COLORS[s.color][0].toLowerCase(),
     s.blood && 'sang', s.mucus && 'glaires', s.strain && 'effort'].filter(Boolean).join(', ')).join(' ; ')]);
   for (const [l, a] of [['Estomac', [...pain('high', ''), ...names('s')]], ['Intestins', [...pain('during', ' pendant les selles'), ...pain('outside', ' hors selles'), ...names('i')]],
-    ['Général', names('g')], ['Règles', db.noFlow ? [] : [...(d.flow ? [FLOW[d.flow].toLowerCase()] : []), ...names('r')]]]) if (a.length) out.push([l, a.join(', ')]);
+    ['Douleur', [d.spots.map(k => SPOTS[k].toLowerCase()).join(' et '), ...d.when.map(k => WHEN[k].toLowerCase())].filter(Boolean)], ['Général', [...names('g'), ...(d.weight === null ? [] : [`${num(d.weight)} kg`])]], ['Règles', db.noFlow ? [] : [...(d.flow ? [FLOW[d.flow].toLowerCase()] : []), ...names('r')]]]) if (a.length) out.push([l, a.join(', ')]);
   const med = v => Object.keys(d.meds).filter(id => d.meds[id] === v).map(medName).join(', ');
   if (med(1)) out.push(['Pris', med(1)]);
   if (med(0)) out.push(['Oublié', med(0)]);
+  if (d.prn.length) out.push(['Ponctuel', d.prn.map(k => PRN[k].toLowerCase()).join(', ')]);
   if (withNotes) for (const [k, [l]] of Object.entries(SLOTS)) if (d.notes[k]) out.push([k === 'plus' ? 'Notes' : l, d.notes[k]]);
   return out;
 }
@@ -747,7 +773,7 @@ function overview(s) {
   const rows = [['Selles', 'stool', days => Math.min(1, days.reduce((a, d) => a + d.stools.length, 0) / days.length / 4)],
     ['Molles', 'stool', level(d => d.stools.some(isLoose), () => 3)], ['Sang', 'blood', days => days.some(hasBlood) ? 1 : 0],
     ['Estomac', 'pain', level(hasStomach, d => d.high)], ['Intestins', 'gut', level(hasGut, d => Math.max(d.during, d.outside))],
-    !db.noFlow && ['Règles', 'flow', level(d => d.flow > 0, d => d.flow)]].filter(Boolean);
+    s.night.length && ['Réveils', 'symp', level(d => d.sym.includes('reveil'), () => 4)], !db.noFlow && ['Règles', 'flow', level(d => d.flow > 0, d => d.flow)]].filter(Boolean);
   return `<section class="sec grid"><div class="head">${icon('grid')}<h2>Vue d’ensemble</h2><span class="n">${{ 1: 'par jour', 7: 'par semaine', 30: 'par mois' }[size]}</span></div>
     <div role="img" aria-label="Évolution des selles, du sang, de l’estomac, des intestins et des règles du ${long(s.from)} au ${long(s.to)}">${rows.map(([l, c, f]) => `<div class="line ${c}"><span>${l}</span>${cols.map(days => {
       const v = days.length ? f(days) : null;
@@ -782,6 +808,15 @@ function markerRows(e) {
   }).join('')}</ul>` : '';
 }
 
+// Évolution du poids sur la période : première et dernière mesure
+function weightLine(s) {
+  if (!s.weights.length) return null;
+  const [k0, a] = s.weights[0], [k1, b] = s.weights.at(-1), diff = Math.round((b - a) * 10) / 10;
+  return { drop: a > b && (a - b) / a >= .05, text: k0 === k1 ? `${num(b)} kg le ${short(k1)}` : `${num(a)} kg le ${short(k0)}, ${num(b)} kg le ${short(k1)} (${diff > 0 ? '+' : ''}${num(diff)} kg)` };
+}
+const profileLines = () => [...['sante', 'operations', 'allergies'].filter(k => db.profile[k]).map(k => [PROFILE[k][0], db.profile[k]]),
+  ...(db.profile.family.length || db.profile.famille ? [['Famille', [db.profile.family.map(k => FAMILY[k]).join(', '), db.profile.famille].filter(Boolean).join('. ')]] : [])];
+
 function sumView() {
   const s = summary(), prev = period ? summary(shift(s.from, -1)) : null, before = prev && prev.keys.length >= 5 ? prev : null;
   const bars = rows => { const max = Math.max(1, ...rows.map(r => r[1])); return `<ul class="bars">${rows.map(([l, n]) => `<li><span>${l}</span><i>${n ? `<u style="width:${n / max * 100}%"></u>` : ''}</i><b>${n}</b></li>`).join('')}</ul>`; };
@@ -790,12 +825,14 @@ function sumView() {
   const top = `<header class="top"><h1>Résumé<span class="paper"> du suivi digestif</span></h1><p>Du ${long(s.from)} au ${long(s.to)}<br>${plural(N, 'jour')} renseigné${N > 1 ? 's' : ''} sur ${s.span}</p>
     <p class="paper">Nom : ……………………………………………</p><p class="paper tiny">Données saisies par la personne suivie, sans interprétation médicale. Les pourcentages portent sur les jours renseignés : un jour vide n’est pas un jour sans symptôme.</p><div class="chips" role="group" aria-label="Période">${chips}</div></header>`;
   const exams = examsSorted();
-  if (!N && !exams.length) return `${top}<p class="sec">Aucune saisie sur cette période.</p>`;
+  if (!N && !exams.length && !db.questions.length && !profileLines().length) return `${top}<p class="sec">Aucune saisie sur cette période.</p>`;
 
   /* À signaler */
+  const kg = weightLine(s);
   const flag = (list, i, l) => list.length && `<li>${icon(i)}<span><b>${l} : ${plural(list.length, 'jour')}</b>${list.map(short).join(', ')}</span></li>`;
   const odd = exams.filter(e => e.date >= shift(today(), -365)).flatMap(e => e.markers.filter(isOut).map(m => `${m.name} ${m.value} ${m.unit}`.trim() + ` (${STATUS[status(m)].toLowerCase()}, ${short(e.date)})`));
-  const alerts = [flag(s.blood, 'drop', 'Sang dans les selles'), flag(s.dark, 'alert', 'Selles noires'), flag(s.red, 'alert', 'Selles rougeâtres'), flag(s.pale, 'alert', 'Selles pâles'), flag(s.severe, 'pulse', 'Douleur sévère'), flag(s.fever, 'thermo', 'Fièvre'),
+  const alerts = [flag(s.blood, 'drop', 'Sang dans les selles'), flag(s.dark, 'alert', 'Selles noires'), flag(s.red, 'alert', 'Selles rougeâtres'), flag(s.pale, 'alert', 'Selles pâles'), flag(s.severe, 'pulse', 'Douleur sévère'), flag(s.fever, 'thermo', 'Fièvre'), flag(s.night, 'moon', 'Réveil la nuit à cause du ventre'), flag(s.anti, 'pill', 'Anti-inflammatoire ou aspirine'),
+    kg && kg.drop && `<li>${icon('steth')}<span><b>Poids en baisse</b>${kg.text}</span></li>`,
     odd.length && `<li>${icon('lab')}<span><b>Résultats hors norme (12 mois)</b>${esc(odd.join(', '))}</span></li>`].filter(Boolean).join('');
 
   /* Chiffres clés, avec la période précédente de même durée */
@@ -822,7 +859,12 @@ function sumView() {
     organ('gut', 'gut', 'Intestins', 'Bas du ventre, transit', s.gutDays, pain('during', 'Douleur pendant les selles') + pain('outside', 'Douleur hors selles') + syms('i'),
       old ? `<p class="tip">Avant le ${long(db.since)}, la douleur hors selles était notée sans préciser haut ou bas du ventre.</p>` : '')}</div>${
     s.both ? `<p class="sec both">Estomac et intestins le même jour : <b>${plural(s.both, 'jour')}</b></p>` : ''}`;
-  const general = zone('g').some(k => s.sym[k]) ? `<section class="sec symp"><div class="head">${icon('steth')}<h2>État général</h2><span class="n">en jours</span></div>${bars(zone('g').filter(k => s.sym[k]).map(k => [symLabel(k), s.sym[k]]))}</section>` : '';
+  const general = kg || zone('g').some(k => s.sym[k]) ? `<section class="sec symp"><div class="head">${icon('steth')}<h2>État général</h2><span class="n">en jours</span></div>${bars(zone('g').filter(k => s.sym[k]).map(k => [symLabel(k), s.sym[k]]))}${kg ? `<p class="split">Poids : <b>${kg.text}</b></p>` : ''}</section>` : '';
+
+  /* Où et quand la douleur */
+  const hot = Math.max(1, ...Object.values(s.spots)), located = Object.keys(s.spots).length || Object.keys(s.when).length;
+  const where = located ? `<section class="sec symp where"><div class="head">${icon('aim')}<h2>Où et quand la douleur</h2><span class="n">en jours</span></div><div class="pair">${belly((k, l) =>
+    `<p class="${s.spots[k] ? 'on' : ''}" style="--v:${s.spots[k] ? Math.round(20 + 80 * s.spots[k] / hot) : 0}%">${l}<b>${s.spots[k] || ''}</b></p>`, ['Côté droit', 'Côté gauche'])}${Object.keys(s.when).length ? bars(Object.entries(s.when).sort((a, b) => b[1] - a[1]).map(([k, n]) => [WHEN[k], n])) : ''}</div></section>` : '';
 
   /* Règles et digestion */
   const c = cycles(s);
@@ -835,7 +877,10 @@ function sumView() {
 
   const meds = Object.entries(s.meds);
   const treat = `<section class="sec med"><div class="head">${icon('pill')}<h2>Traitement</h2></div>${meds.length ? `<ul class="meds sumup">${meds.map(([id, m]) =>
-      `<li><b>${esc(medName(id))}</b><span>${medLine(id, m)}<br><em>. </em>${m.first === m.last ? 'Noté le ' + short(m.first) : `Noté du ${short(m.first)} au ${short(m.last)}`}</span></li>`).join('')}</ul>` : '<p>Aucun traitement noté.</p>'}</section>`;
+      `<li><b>${esc(medName(id))}</b><span>${medLine(id, m)}<br><em>. </em>${m.first === m.last ? 'Noté le ' + short(m.first) : `Noté du ${short(m.first)} au ${short(m.last)}`}</span></li>`).join('')}</ul>` : '<p>Aucun traitement suivi noté.</p>'}${Object.keys(s.prn).length ? `<h3>Pris ponctuellement, en jours</h3>${bars(Object.entries(s.prn).sort((a, b) => b[1] - a[1]).map(([k, n]) => [PRN[k].replace(/ \(.*/, ''), n]))}` : ''}</section>`;
+  const open = db.questions.filter(q => !q.done), who = profileLines();
+  const asks = `<section class="sec symp asks ${open.length ? '' : 'none'}"><div class="head">${icon('ask')}<h2>Mes questions</h2><button class="act" data-go-ask aria-label="Modifier mes questions et mon profil">${icon('edit')}</button></div>${open.length ? `<ol>${open.map(q => `<li>${esc(q.text)}</li>`).join('')}</ol>` : '<p>Aucune question notée pour l’instant.</p>'}</section>`;
+  const about = who.length ? `<section class="sec symp"><div class="head">${icon('user')}<h2>Profil de santé</h2></div><dl>${who.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></section>` : '';
   const labs = exams.length ? `<section class="sec lab"><div class="head">${icon('lab')}<h2>Analyses</h2><span class="n">${exams.length > 5 ? '5 dernières' : exams.length}</span></div>${exams.slice(0, 5).map(e =>
     `<article><h3>${short(e.date)} · ${esc(examName(e))}</h3>${markerRows(e)}${e.obs ? `<p>${esc(e.obs)}</p>` : ''}</article>`).join('')}</section>` : '';
   const days = `<section class="sec journal"><button class="check" data-days aria-pressed="${withDays}">${icon('check')}Ajouter le détail jour par jour</button>${withDays ? `
@@ -844,8 +889,8 @@ function sumView() {
         l.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></article>`).join('')}` : ''}</section>`;
 
   return `${top}${N ? facts : ''}
-    <section class="sec blood ${alerts ? 'alert' : ''}"><div class="head">${icon('alert')}<h2>À signaler</h2></div>${alerts ? `<ul class="alerts">${alerts}</ul>` : '<p>Ni sang, ni couleur inhabituelle, ni douleur sévère, ni fièvre notés.</p>'}</section>
-    ${N ? overview(s) + organs + stools + flow + general + treat : ''}${labs}${N ? days : ''}
+    <section class="sec blood ${alerts ? 'alert' : ''}"><div class="head">${icon('alert')}<h2>À signaler</h2></div>${alerts ? `<ul class="alerts">${alerts}</ul>` : '<p>Ni sang, ni couleur inhabituelle, ni douleur sévère, ni fièvre, ni réveil la nuit notés.</p>'}</section>
+    ${asks}${about}${N ? overview(s) + organs + where + stools + flow + general + treat : ''}${labs}${N ? days : ''}
     <div class="dock"><button class="btn" data-print>${icon('print')}PDF ou imprimer</button><button class="round" data-copy aria-label="Copier le résumé en texte">${icon('copy')}</button></div>`;
 }
 function summaryText() {
@@ -853,13 +898,19 @@ function summaryText() {
   const levels = a => a.map((n, i) => n ? `${PAIN[i].toLowerCase()} ${plural(n, 'jour')}` : '').filter(Boolean).reverse().join(', ');
   const names = z => zone(z).filter(k => s.sym[k]).sort((a, b) => s.sym[b] - s.sym[a]).map(k => `${symLabel(k).toLowerCase()} ${plural(s.sym[k], 'jour')}`).join(', ');
   L.push(`Sang : ${s.blood.length ? s.blood.map(short).join(', ') : 'aucun noté'}`);
-  for (const [k, l] of [['dark', 'Selles noires'], ['red', 'Selles rougeâtres'], ['pale', 'Selles pâles'], ['severe', 'Douleur sévère'], ['fever', 'Fièvre']]) if (s[k].length) L.push(`${l} : ${s[k].map(short).join(', ')}`);
+  for (const [k, l] of [['dark', 'Selles noires'], ['red', 'Selles rougeâtres'], ['pale', 'Selles pâles'], ['severe', 'Douleur sévère'], ['fever', 'Fièvre'], ['night', 'Réveil la nuit à cause du ventre'], ['anti', 'Anti-inflammatoire ou aspirine']]) if (s[k].length) L.push(`${l} : ${s[k].map(short).join(', ')}`);
+  const kg = weightLine(s), open = db.questions.filter(q => !q.done), who = profileLines(), count = (o, map) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${map[k].toLowerCase()} ${plural(n, 'jour')}`).join(', ');
+  if (kg) L.push(`Poids : ${kg.text}`);
+  if (open.length) L.push('', 'MES QUESTIONS', ...open.map((q, i) => `${i + 1}. ${q.text}`));
+  if (who.length) L.push('', 'PROFIL DE SANTÉ', ...who.map(([a, b]) => `${a} : ${b}`));
   if (s.stools) L.push('', 'SELLES', `${s.stools} au total, ${num(s.stools / s.stoolDays)} par jour avec selles, ${s.max} au maximum`,
     `Bristol : ${s.types.map((n, i) => i && n ? `type ${i} ×${n}` : '').filter(Boolean).join(', ') || 'non noté'}`,
     `Couleur : ${Object.keys(COLORS).filter(k => s.colors[k]).map(k => `${COLORS[k][0].toLowerCase()} ×${s.colors[k]}`).join(', ') || 'non notée'}`);
   const block = (h, days, rows) => { L.push('', `${h} : ${plural(days, 'jour')} sur ${N}`); for (const [l, t] of rows) if (t) L.push(`${l} : ${t}`); };
   block('ESTOMAC', s.highDays, [['Douleur', levels(s.high)], ['Symptômes', names('s')]]);
   block('INTESTINS', s.gutDays, [['Douleur pendant les selles', levels(s.during)], ['Douleur hors selles', levels(s.outside)], ['Symptômes', names('i')]]);
+  if (Object.keys(s.spots).length) L.push('', `ENDROIT DE LA DOULEUR : ${count(s.spots, SPOTS)}`);
+  if (Object.keys(s.when).length) L.push(`MOMENT : ${count(s.when, WHEN)}`);
   if (names('g')) L.push('', `ÉTAT GÉNÉRAL : ${names('g')}`);
   const c = cycles(s);
   if (c) {
@@ -867,7 +918,8 @@ function summaryText() {
     for (const [l, f] of CROSS) L.push(`${l} : ${c.parts.map(([h, p]) => { const v = f(p); return `${h.toLowerCase()} ${!v || v[1] === 0 ? '–' : v.length === 1 ? v[0] : `${percent(...v)} % (${v[0]}/${v[1]})`}`; }).join(' | ')}`);
     if (c.thin) L.push('Encore peu de cycles notés pour comparer.');
   }
-  if (Object.keys(s.meds).length) L.push('', 'TRAITEMENT');
+  if (Object.keys(s.meds).length || Object.keys(s.prn).length) L.push('', 'TRAITEMENT');
+  if (Object.keys(s.prn).length) L.push(`Ponctuellement : ${count(s.prn, PRN)}`);
   for (const [id, m] of Object.entries(s.meds)) L.push(`${medName(id)} : ${medLine(id, m)}`);
   const exams = examsSorted().slice(0, 5);
   if (exams.length) L.push('', 'ANALYSES');
@@ -887,15 +939,25 @@ async function printSummary() {
 
 /* ---------- 10 bis. Dossier : analyses médicales et fiches d'information ---------- */
 function fileView() {
-  const top = `<header class="top"><h1>Dossier</h1><div class="chips two-up" role="group" aria-label="Feuillet">${[['exams', 'Mes analyses'], ['infos', 'Infos maladies']].map(([k, l]) =>
+  const top = `<header class="top"><h1>Dossier</h1><div class="chips three-up" role="group" aria-label="Feuillet">${[['exams', 'Analyses'], ['me', 'Mon profil'], ['infos', 'Infos maladies']].map(([k, l]) =>
     `<button data-folder="${k}" aria-pressed="${folder === k}">${l}</button>`).join('')}</div></header>`;
   if (folder === 'infos') return top + infoView();
+  if (folder === 'me') return top + meView();
   const list = examsSorted();
   return `${top}<div class="sec lab intro"><button class="btn" data-new-exam>${icon('plus')}Ajouter une analyse</button></div>${list.length ? list.map(e => `
     <section class="sec lab"><div class="head">${icon('lab')}<h2>${EXAMS[e.type]}<small>${long(e.date)}</small></h2><button class="act" data-exam="${e.id}" aria-label="Modifier : ${esc(examName(e))}">${icon('edit')}</button></div>
       ${e.title ? `<p><b>${esc(e.title)}</b></p>` : ''}${markerRows(e)}${e.obs ? `<p>${esc(e.obs)}</p>` : ''}${/^https?:\/\//i.test(e.link) ? `<p><a href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">${icon('ext')}Ouvrir le lien</a></p>` : e.link ? `<p class="tip">Référence : ${esc(e.link)}</p>` : ''}
       ${e.files.map(f => `<button class="doc" data-file="${f.id}">${icon(f.mime === 'application/pdf' ? 'file' : 'photo')}<span>${esc(f.name)}</span></button>`).join('')}</section>`).join('')
     : `<p class="sec">Gardez ici vos comptes rendus : photo ou PDF, date, résultats principaux et valeurs hors norme. Tout est chiffré sur ce téléphone.</p>`}<div class="pad"></div>`;
+}
+
+function meView() {
+  const area = k => `<div class="slot"><label for="p-${k}">${PROFILE[k][0]}</label><textarea id="p-${k}" data-prof="${k}" rows="2" maxlength="${NOTE_MAX}" placeholder="${PROFILE[k][1]}">${esc(db.profile[k] || '')}</textarea></div>`;
+  return `<section class="sec symp"><div class="head">${icon('ask')}<h2>Questions pour le médecin<small>Affichées dans le résumé</small></h2></div>
+      <form class="add"><input id="newQ" maxlength="200" autocomplete="off" enterkeyhint="done" aria-label="Nouvelle question" placeholder="Écrire une question"><button class="round" aria-label="Ajouter">${icon('plus')}</button></form>
+      ${db.questions.length ? `<ul class="qs">${db.questions.map(q => `<li class="${q.done ? 'off' : ''}"><button class="check" data-asked="${q.id}" aria-pressed="${q.done}" aria-label="Posée">${icon('check')}</button><span>${esc(q.text)}</span><button class="act" data-unask="${q.id}" aria-label="Supprimer">${icon('trash')}</button></li>`).join('')}</ul><p class="tip">Cochez une question posée : elle quitte le résumé.</p>` : ''}</section>
+    <section class="sec symp"><div class="head">${icon('user')}<h2>Mon profil de santé</h2></div>${['sante', 'operations', 'allergies'].map(area).join('')}</section>
+    <section class="sec symp"><div class="head">${icon('heart')}<h2>Dans ma famille<small>Parents, frères, sœurs, enfants</small></h2></div><div class="opts" role="group">${Object.entries(FAMILY).map(([k, l]) => `<button data-fam="${k}" aria-pressed="${db.profile.family.includes(k)}">${l}</button>`).join('')}</div>${area('famille')}</section><div class="pad"></div>`;
 }
 
 let examId = null, draft = null;
@@ -1098,7 +1160,20 @@ $('view').onclick = async e => {
     edit(d => { d.sym = on ? [...d.sym, a.sym] : d.sym.filter(x => x !== a.sym); });
     for (const x of $('view').querySelectorAll(`[data-sym=${a.sym}]`)) x.setAttribute('aria-pressed', on);   // aussi dans l'autre rubrique
     refreshDay();
-  } else if (a.flow) {
+  } else if (a.multi) {
+    const f = a.multi, on = !dayOf(date)[f].includes(a.v);
+    edit(d => { d[f] = on ? [...d[f], a.v] : d[f].filter(x => x !== a.v); });
+    b.setAttribute('aria-pressed', on); refreshDay();
+    $('view').querySelector(`[data-multi=${f}][data-v=${a.v}]`)?.focus({ preventScroll: true });
+  } else if (a.fam) {
+    const l = db.profile.family, on = !l.includes(a.fam);
+    db.profile.family = on ? (a.fam === 'aucun' ? ['aucun'] : [...l.filter(x => x !== 'aucun'), a.fam]) : l.filter(x => x !== a.fam);
+    for (const x of $('view').querySelectorAll('[data-fam]')) x.setAttribute('aria-pressed', db.profile.family.includes(x.dataset.fam));
+    save();
+  } else if (a.asked) { const q = db.questions.find(x => x.id === a.asked); q.done = !q.done; save(); render(false); }
+  else if (a.unask) { db.questions = db.questions.filter(x => x.id !== a.unask); save('Supprimée'); render(false); }
+  else if ('goAsk' in a) { folder = 'me'; go('file'); }
+  else if (a.flow) {
     const n = +a.flow, on = dayOf(date).flow !== n;
     edit(d => { d.flow = on ? n : null; });
     for (const x of $('view').querySelectorAll('[data-flow]')) x.setAttribute('aria-pressed', on && +x.dataset.flow === n);
@@ -1126,7 +1201,7 @@ $('view').onclick = async e => {
     try { await navigator.clipboard.writeText(summaryText()); toast('Résumé copié'); } catch { toast('Échec de la copie'); }
   } else if ('wipeDay' in a) {
     const k = date;
-    if (await ask('Effacer la journée ?', 'Selles, douleurs, symptômes, règles, traitement et notes.', [['Effacer', true, 'bad'], ['Garder', null, 'line']]) && db) {
+    if (await ask('Effacer la journée ?', 'Selles, douleurs, symptômes, règles, poids, traitement et notes.', [['Effacer', true, 'bad'], ['Garder', null, 'line']]) && db) {
       clearTimeout(noteTimer); noteTimer = 0;
       delete db.days[k]; save('Journée effacée'); render();
     }
@@ -1134,6 +1209,14 @@ $('view').onclick = async e => {
 };
 // Note : la donnée suit chaque frappe, l'écriture attend une courte pause
 $('view').addEventListener('input', e => {
+  const later = () => { clearTimeout(noteTimer); noteTimer = setTimeout(save, 500); };
+  if (e.target.dataset.prof) { const v = e.target.value.slice(0, NOTE_MAX); if (v) db.profile[e.target.dataset.prof] = v; else delete db.profile[e.target.dataset.prof]; return later(); }
+  if (e.target.id === 'weight') {
+    const n = parseFloat(e.target.value.replace(',', '.')), d = db.days[date] || (db.days[date] = emptyDay());
+    d.weight = n >= 20 && n <= 300 ? Math.round(n * 10) / 10 : null; if (isEmpty(d)) delete db.days[date];
+    $('view').querySelector('[data-wipe-day]').hidden = !db.days[date];
+    return later();
+  }
   const slot = e.target.dataset.slot; if (!slot) return;
   const v = e.target.value.slice(0, NOTE_MAX), d = db.days[date] || (db.days[date] = emptyDay());
   d.notes[slot] = v; if (isEmpty(d)) delete db.days[date];
@@ -1141,6 +1224,11 @@ $('view').addEventListener('input', e => {
   $('jump').innerHTML = jumpBar(dayOf(date));
   $('view').querySelector('[data-wipe-day]').hidden = !db.days[date];
   clearTimeout(noteTimer); noteTimer = setTimeout(save, 500);
+});
+$('view').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('newQ').value.trim(); if (!text) return;
+  db.questions.push({ id: newId(), text: text.slice(0, 200), done: false }); save(); render(false); $('newQ').focus();
 });
 // Balayer le calendrier change de mois
 let touch = null;
@@ -1181,7 +1269,7 @@ const settings = {
       } catch { lost++; }
       if (!db) return;
     }
-    const text = JSON.stringify(kind === 'enc' ? { ...head, vault: store.get(VAULT), files: docs } : { ...head, meds: db.meds, exams: db.exams, days: db.days, files: docs }, null, 2);
+    const text = JSON.stringify(kind === 'enc' ? { ...head, vault: store.get(VAULT), files: docs } : { ...head, meds: db.meds, exams: db.exams, profile: db.profile, questions: db.questions, days: db.days, files: docs }, null, 2);
     const name = `carnet-${today()}${kind === 'enc' ? '-chiffre' : ''}.json`;
     let ok = false;
     try { ok = await saveFile(name, text); } catch { /* refusé : on propose la copie */ }
@@ -1228,8 +1316,12 @@ const settings = {
       'Fusionner complète vos données. Remplacer les efface d’abord.', [['Fusionner', 'merge'], ['Remplacer tout', 'all', 'line bad'], ['Annuler', null, 'line']]);
     if (!mode || !db) return;
     // Un même médicament peut porter un autre identifiant dans le fichier : on rapproche par le nom
-    if (mode === 'all') { db.meds = data.meds; db.days = data.days; db.exams = []; try { await files.clear(); } catch { /* aucun document */ } }
+    if (mode === 'all') { db.profile = data.profile; db.questions = data.questions; db.meds = data.meds; db.days = data.days; db.exams = []; try { await files.clear(); } catch { /* aucun document */ } }
     const lost = await takeExams(data.exams, docs, docKey); if (!db) return;
+    if (mode !== 'all') {
+      db.profile = { ...data.profile, ...db.profile, family: db.profile.family.length ? db.profile.family : data.profile.family };
+      db.questions.push(...data.questions.filter(q => !db.questions.some(x => x.id === q.id)));
+    }
     const same = {};
     if (mode !== 'all') for (const m of data.meds) {
       const mine = db.meds.find(x => x.id === m.id) || db.meds.find(x => x.name.toLowerCase() === m.name.toLowerCase());
@@ -1240,7 +1332,8 @@ const settings = {
       const cur = db.days[k]; if (!cur) { db.days[k] = d; continue; }
       const ids = new Set(cur.stools.map(s => s.id));
       cur.stools.push(...d.stools.filter(s => !ids.has(s.id)));
-      cur.during ??= d.during; cur.outside ??= d.outside; cur.high ??= d.high; cur.flow ??= d.flow;
+      cur.during ??= d.during; cur.outside ??= d.outside; cur.high ??= d.high; cur.flow ??= d.flow; cur.weight ??= d.weight;
+      for (const f of ['spots', 'when', 'prn']) cur[f] = [...new Set([...cur[f], ...d[f]])];
       for (const slot in cur.notes) cur.notes[slot] ||= d.notes[slot];
       cur.meds = { ...d.meds, ...cur.meds };
       cur.sym = [...new Set([...cur.sym, ...d.sym])];
